@@ -1,0 +1,13 @@
+# 编译产物
+*.o
+*.obj
+*.exe
+a.exe
+app.exe
+
+# 编辑器与系统文件
+.vscode/
+*.swp
+*~
+Thumbs.db
+desktop.ini

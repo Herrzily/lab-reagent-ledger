@@ -1,0 +1,7 @@
+# 统一换行符与文本识别，避免三人协作时整文件 diff
+* text=auto
+*.c   text
+*.h   text
+*.md  text
+*.csv text
+*.bat text eol=crlf
