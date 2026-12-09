@@ -7,8 +7,10 @@
 
 #include "reagent.h"
 
-/* 读一行输入（去掉行尾换行；超长时丢弃多余字符），prompt 为 NULL 则不提示 */
-void input_line(const char *prompt, char *buf, int size);
+/* 读一行输入（去掉行尾换行；超长时丢弃多余字符），prompt 为 NULL 则不提示。
+ * 返回 1 = 读到一行；0 = 输入流已结束（EOF，如 Ctrl+Z 或重定向输入用完）。
+ * 调用方必须处理 0，否则会在 EOF 上空转死循环。 */
+int input_line(const char *prompt, char *buf, int size);
 
 /* 读一个整数，输入非法会一直重问；成功返回 1 */
 int input_int(const char *prompt, int *out);

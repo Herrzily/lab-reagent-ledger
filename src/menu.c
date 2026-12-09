@@ -36,7 +36,10 @@ void menu_loop(Node *head, const char *path)
 
     while (choice != 0) {
         show_menu();
-        input_int("  请选择: ", &choice);
+        if (!input_int("  请选择: ", &choice)) {
+            printf("\n  输入已结束（EOF），准备退出。\n");
+            break;
+        }
 
         switch (choice) {
         case 1:

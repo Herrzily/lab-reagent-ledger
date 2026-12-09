@@ -66,12 +66,12 @@ int days_from_today(const char *date)
 
 /* ============ 输入 ============ */
 
-void input_line(const char *prompt, char *buf, int size)
+int input_line(const char *prompt, char *buf, int size)
 {
     size_t n;
 
     if (size <= 0) {
-        return;
+        return 0;
     }
     if (prompt != NULL) {
         fputs(prompt, stdout);
@@ -79,7 +79,7 @@ void input_line(const char *prompt, char *buf, int size)
     }
     if (fgets(buf, size, stdin) == NULL) {
         buf[0] = '\0';
-        return;
+        return 0;   /* EOF：必须告知调用方，否则它会一直空转 */
     }
     n = strlen(buf);
     /* 一行超过缓冲区时，把剩下的字符吃掉，避免污染下一次输入 */
@@ -92,6 +92,7 @@ void input_line(const char *prompt, char *buf, int size)
     while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) {
         buf[--n] = '\0';
     }
+    return 1;
 }
 
 int input_int(const char *prompt, int *out)
@@ -101,7 +102,9 @@ int input_int(const char *prompt, int *out)
     long v;
 
     for (;;) {
-        input_line(prompt, buf, (int)sizeof(buf));
+        if (!input_line(prompt, buf, (int)sizeof(buf))) {
+            return 0;   /* EOF：不要在这里继续循环 */
+        }
         if (buf[0] == '\0') {
             continue;
         }
