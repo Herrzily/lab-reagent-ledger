@@ -261,6 +261,7 @@ static void do_query(const Node *head)
     }
     case 2:
         input_line("  名称关键字: ", key, (int)sizeof(key));
+        print_table_header();
         hits = list_print_by_name(head, key);
         if (hits == 0) {
             printf("  未找到名称包含“%s”的试剂。\n", key);
@@ -270,6 +271,7 @@ static void do_query(const Node *head)
         break;
     case 3:
         input_line("  类别: ", key, (int)sizeof(key));
+        print_table_header();
         hits = list_print_by_category(head, key);
         if (hits == 0) {
             printf("  未找到类别为“%s”的试剂。\n", key);
