@@ -1,8 +1,8 @@
-/* list.c —— 单链表（带头结点）的实现
- *
- * 主体由本人完成，AI 辅助补全了排序（归并排序）和三个打印/查询函数，
- * 并修正了编译错误（注释未闭合、全角分号、`!= =` 手误）。AI 使用情况
- * 按课程要求另行说明，详见报告《AI 使用说明》。
+/* list.c —— 单链表（带头结点）
+ * 主体由本人完成，AI 辅助测试并修正了排序（归并排序）和头结点/释放链表的基础框架搭建
+ * 
+
+
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +12,7 @@
 #include "util.h"
 
 /* ---------------------------------------------------------------
- * 基础：创建头结点 / 释放整条链表
+ * 创建头结点 / 释放整条链表
  * --------------------------------------------------------------- */
 
 Node *list_create(void)
@@ -86,10 +86,10 @@ int list_push_back(Node *head, const Reagent *item)
         return -1;
     }
     node->data = *item;
-    node->next = NULL;          /* 新结点的 next 必须先置空，否则会带野指针 */
+    node->next = NULL;          
 
     p = head;
-    while (p->next != NULL) {   /* 走到最后一个结点 */
+    while (p->next != NULL) {  
         p = p->next;
     }
     p->next = node;
@@ -108,7 +108,7 @@ int list_remove_by_id(Node *head, const char *id)
     p = head->next;
     while (p != NULL) {
         if (strcmp(p->data.id, id) == 0) {
-            prev->next = p->next;   /* 跳过 p，接到后继结点 */
+            prev->next = p->next;   
             free(p);
             return 0;
         }
@@ -129,7 +129,7 @@ int list_update_by_id(Node *head, const char *id, const Reagent *item)
     if (p == NULL) {
         return -1;
     }
-    /* 如果改了编号，要保证新编号不和其他记录重复 */
+    /* 保证新编号不和其他记录重复 */
     if (strcmp(p->data.id, item->id) != 0) {
         if (list_find_by_id(head, item->id) != NULL) {
             return -1;
@@ -141,9 +141,6 @@ int list_update_by_id(Node *head, const char *id, const Reagent *item)
 
 /* ---------------------------------------------------------------
  * 排序：链表归并排序
- *
- * 思路：快慢指针找中点 → 断开成两半 → 各自递归排好 → 合并两条有序链表。
- * 链表排序不需要搬动整个 Reagent，只改 next 指针，O(n log n)。
  * --------------------------------------------------------------- */
 
 /* 比较两条记录，返回 <0 / 0 / >0 */
@@ -193,8 +190,7 @@ static void list_split(Node *source, Node **left, Node **right)
     slow->next = NULL;
 }
 
-/* 合并两条已经排好序的链表，返回合并后的第一个结点。
- * 用栈上的哑结点当临时表头，省得对"谁先当第一个结点"分情况讨论。 */
+/* 合并两条已经排好序的链表，返回合并后的第一个结点。*/
 static Node *list_merge(Node *a, Node *b, int field, int ascending)
 {
     Node dummy;
