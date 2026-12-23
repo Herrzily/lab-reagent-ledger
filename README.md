@@ -13,7 +13,9 @@ lab-reagent-ledger/
 ├── docs/
 │   ├── 01-git-plan.md     git 里程碑与三人分工计划
 │   ├── 02-design.md       M1 设计文档（场景/数据格式/模块图/函数表）
-│   └── 03-devlog.md       开发日志
+│   ├── 03-devlog.md       开发日志
+│   └── 04-test-cases.md   功能测试用例表
+├── report/                设计报告（Word/PDF）
 └── src/
     ├── reagent.h          结构体与常量
     ├── list.h / list.c    单链表（核心，手写）
@@ -41,7 +43,7 @@ gcc -std=c99 -Wall -Wextra -g -o app.exe src/main.c src/menu.c src/list.c src/fi
 
 > 注意：必须在**项目根目录**下运行 `app.exe`，程序默认从 `data/reagents.csv` 读数据（相对路径）。
 
-**当前状态**：`list.c` 单链表功能已全部实现（增删改查、排序、打印）；菜单、工具函数、交互流程已实现并可编译运行；`file_io.c`、`features.c` 里的函数仍是 TODO 桩
+**当前状态**：全部功能已实现并通过测试：单链表增删改查、排序、文件加载与保存、分类统计、临期预警、同柜冲突检查、低库存提醒。
 ## 数据格式
 
 `data/reagents.csv`，UTF-8 文本，一行一条，竖线分隔 10 个字段：
@@ -58,8 +60,8 @@ R001|无水乙醇|64-17-5|有机溶剂|12|瓶|18.50|2027-06-30|A1|易燃
 | 姓名 | 学号 | 负责模块 | 主要文件 |
 |---|---|---|---|
 | 苏佳宁（组长） | 26123669 | 单链表核心、文件读写、临期预警、报告统稿 | `src/list.c`、`src/file_io.c` |
-| 鲍逸宸 | —— | 查询、排序、冲突检查、测试用例 | `src/menu.c`（查询/排序分支）、`src/features.c` |
-| 马兆堉 | —— | 统计、低库存提醒、样例数据、README | `src/features.c`、`data/` |
+| 鲍逸宸 | 26123654 | 查询、排序、冲突检查、测试用例 | `src/menu.c`（查询/排序分支）、`src/features.c` |
+| 马兆堉 | 26123720 | 统计、低库存提醒、样例数据、README | `src/features.c`、`data/` |
 
 
 ## 样例数据说明
