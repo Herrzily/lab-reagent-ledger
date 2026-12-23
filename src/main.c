@@ -7,6 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include "reagent.h"
 #include "list.h"
 #include "file_io.h"
@@ -22,13 +26,16 @@ int main(void)
     int count = 0;
 
 #ifdef _WIN32
-    /* Windows 控制台默认 GBK，而源码和字符串都是 UTF-8，切到 65001 中文才不花屏 */
-    system("chcp 65001 > nul");
+    /* Windows 控制台默认 GBK，而源码里的字符串是 UTF-8，切到 65001 中文才不花屏。
+     * 这里用 API 直接设置控制台代码页。不要用 system("chcp 65001")：
+     * 实测那样会让重定向的标准输入在 chcp 子进程里被吞掉，程序读不到任何输入。 */
+    SetConsoleOutputCP(65001);
+    SetConsoleCP(65001);
 #endif
 
     printf("\n");
     print_rule('=', 60);
-    printf("  实验室试剂耗材台账管理系统  骨架版 v0.1\n");
+    printf("  实验室试剂耗材台账管理系统\n");
     print_rule('=', 60);
 
     input_line("请输入数据文件路径（直接回车用 data/reagents.csv）: ",
@@ -46,8 +53,7 @@ int main(void)
     if (data_load(path, head, &count) == 0) {
         printf("已加载 %d 条记录（%s）。\n", count, path);
     } else {
-        printf("提示：本次没有加载到数据（%s）。\n", path);
-        printf("      骨架阶段属正常现象，data_load() 写完后这里就会读进记录。\n");
+        printf("提示：未能加载数据文件（%s），将以空台账启动。\n", path);
     }
 
     menu_loop(head, path);
@@ -55,7 +61,7 @@ int main(void)
     if (data_save(path, head) == 0) {
         printf("数据已保存到 %s。\n", path);
     } else {
-        printf("警告：退出前保存失败（data_save() 还没实现，或文件被占用）。\n");
+        printf("警告：退出前保存失败，请检查数据文件是否被占用。\n");
     }
 
     list_destroy(head);
