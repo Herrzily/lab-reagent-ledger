@@ -1,8 +1,4 @@
 /* menu.c —— 界面与交互层
- *
- * 这一层只负责“问用户要什么、把结果打印出来”，真正的链表操作全部通过
- * list.h / file_io.h / features.h 的函数完成。这样分层，报告里的模块图
- * 和函数调用关系图都好画。
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -112,7 +108,7 @@ static void ask_text(const char *label, char *dst, int size, int keep, const cha
     }
 }
 
-/* is_new = 1：新建，所有字段必填；is_new = 0：修改，回车保留原值 */
+/* is_new = 1：所有字段必填；is_new = 0：修改，回车保留原值 */
 static void read_reagent(Reagent *r, int is_new)
 {
     char buf[64];

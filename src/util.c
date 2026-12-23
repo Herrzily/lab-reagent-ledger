@@ -29,7 +29,7 @@ static int ymd_to_days(int y, int m, int d)
     if (m > 2 && is_leap_year(y)) {
         doy += 1;
     }
-    /* 闰年天数按 4 年 1 闰、100 年不闰、400 年又闰折算，误差只在跨世纪边界 */
+    
     return y * 365 + y / 4 - y / 100 + y / 400 + doy;
 }
 

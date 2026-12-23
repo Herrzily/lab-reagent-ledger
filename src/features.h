@@ -1,6 +1,4 @@
 /* features.h —— 四项特色功能
- *
- * 这四项是说明书里“至少一项特色功能”的答案，也是报告里好写的部分。
  */
 #ifndef FEATURES_H
 #define FEATURES_H

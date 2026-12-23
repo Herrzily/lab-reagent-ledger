@@ -1,6 +1,4 @@
 /* reagent.h —— 试剂记录与链表结点的类型定义
- *
- * 所有模块都只依赖这一个头文件来了解“一条试剂长什么样”。
  */
 #ifndef REAGENT_H
 #define REAGENT_H
