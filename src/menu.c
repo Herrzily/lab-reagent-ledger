@@ -185,7 +185,7 @@ static void do_add(Node *head)
     if (list_push_back(head, &r) == 0) {
         printf("  新增成功：%s（编号 %s）。\n", r.name, r.id);
     } else {
-        printf("  新增失败：内存不足，或 list_push_back() 还没实现。\n");
+        printf("  新增失败：内存不足。\n");
     }
 }
 
@@ -334,6 +334,7 @@ static void do_features(const Node *head)
     int days = EXPIRY_WARN_DAYS;
     int threshold = LOW_STOCK_THRESHOLD;
     int hits = 0;
+    char buf[32];
 
     printf("\n  --- 特色功能 ---\n");
     printf("    1. 临期预警    2. 危化品同柜冲突    3. 低库存提醒    0. 返回\n");
@@ -341,9 +342,12 @@ static void do_features(const Node *head)
 
     switch (sub) {
     case 1:
-        input_int("  预警天数（回车默认 30）: ", &days);
-        if (days <= 0) {
-            days = EXPIRY_WARN_DAYS;
+        input_line("  预警天数（直接回车默认 30）: ", buf, (int)sizeof(buf));
+        if (buf[0] != '\0') {
+            days = atoi(buf);
+            if (days <= 0) {
+                days = EXPIRY_WARN_DAYS;
+            }
         }
         hits = expiry_scan(head, days);
         printf("  命中 %d 条。\n", hits);
@@ -353,9 +357,12 @@ static void do_features(const Node *head)
         printf("  发现 %d 处冲突。\n", hits);
         break;
     case 3:
-        input_int("  库存阈值（回车默认 5）: ", &threshold);
-        if (threshold <= 0) {
-            threshold = LOW_STOCK_THRESHOLD;
+        input_line("  库存阈值（直接回车默认 5）: ", buf, (int)sizeof(buf));
+        if (buf[0] != '\0') {
+            threshold = atoi(buf);
+            if (threshold <= 0) {
+                threshold = LOW_STOCK_THRESHOLD;
+            }
         }
         hits = low_stock_notice(head, threshold);
         printf("  命中 %d 条。\n", hits);
@@ -373,6 +380,6 @@ static void do_save(const Node *head, const char *path)
     if (data_save(path, head) == 0) {
         printf("  保存成功：%s\n", path);
     } else {
-        printf("  保存失败：%s 无法写入（或 data_save() 还没实现）。\n", path);
+        printf("  保存失败：无法写入 %s，请检查路径或文件是否被占用。\n", path);
     }
 }

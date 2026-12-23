@@ -1,93 +1,324 @@
-/* features.c —— 四项特色功能
+/* features.c —— 特色功能：临期预警、危化品同柜冲突、分类统计、低库存提醒
  *
- * 【这四个函数也交给你手写，每个都写了算法提示】
- * 它们都在只读遍历链表，不需要修改结构，所以参数是 const Node *。
+ * 这些函数只读遍历链表，不修改结构，所以参数是 const Node *。
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "features.h"
 #include "list.h"
 #include "util.h"
 
-/* ------------------------------------------------------------------
+/* ==================================================================
  * 1. 临期预警
- * ------------------------------------------------------------------ */
+ * ================================================================== */
+
+typedef struct {
+    const Node *node;
+    int         days;   /* 剩余天数，负数是已过期 */
+} WarnItem;
+
 int expiry_scan(const Node *head, int days)
 {
-    /* TODO：分两轮打印
-     * 第一轮：d = days_from_today(p->data.expiry)，d < 0 就是已过期，先打一批，
-     *         标注“已过期 %d 天”（注意打印时用 -d）。
-     * 第二轮：在 0 <= d <= days 的范围里，按 d 从小到大打印。
-     *         为了不额外开数组，可以用 n 次选择：每次找出“剩下的人里 d 最小的那个”，
-     *         用一个“已打印”的判断避免重复。数据量几十条时 O(n^2) 完全够用。
-     * 日期非法（days_from_today 返回 -1）的记录单独提示一下，别让它们混进结果。
-     * 返回命中条数；一条都没有时提示“没有临期试剂”。                       */
-    (void)head;
-    (void)days;
-    printf("【TODO】expiry_scan() 还没实现。\n");
-    return 0;
+    const Node *p;
+    WarnItem *arr;
+    int n = 0;
+    int i;
+    int j;
+    int count;
+    int bad = 0;
+
+    if (head == NULL) {
+        return 0;
+    }
+
+    /* 第一遍：先数出符合条件的有多少条（已过期或剩余天数 <= days） */
+    for (p = head->next; p != NULL; p = p->next) {
+        int d;
+        if (date_to_days(p->data.expiry) < 0) {
+            bad++;
+            continue;
+        }
+        d = days_from_today(p->data.expiry);
+        if (d < 0 || d <= days) {
+            n++;
+        }
+    }
+
+    if (n == 0) {
+        printf("  %d 天内没有临期或过期试剂。\n", days);
+        if (bad > 0) {
+            printf("  另有 %d 条记录日期格式无法识别，已跳过。\n", bad);
+        }
+        return 0;
+    }
+
+    arr = (WarnItem *)malloc((size_t)n * sizeof(WarnItem));
+    if (arr == NULL) {
+        printf("  内存不足，无法完成临期检查。\n");
+        return 0;
+    }
+
+    /* 第二遍：把命中的记录收进数组 */
+    count = 0;
+    for (p = head->next; p != NULL; p = p->next) {
+        int d;
+        if (date_to_days(p->data.expiry) < 0) {
+            continue;
+        }
+        d = days_from_today(p->data.expiry);
+        if (d < 0 || d <= days) {
+            arr[count].node = p;
+            arr[count].days = d;
+            count++;
+        }
+    }
+
+    /* 按剩余天数升序做插入排序：已过期的（负数）自然排在最前面 */
+    for (i = 1; i < count; i++) {
+        WarnItem key = arr[i];
+        j = i - 1;
+        while (j >= 0 && arr[j].days > key.days) {
+            arr[j + 1] = arr[j];
+            j--;
+        }
+        arr[j + 1] = key;
+    }
+
+    print_table_header();
+    for (i = 0; i < count; i++) {
+        print_reagent_row(&arr[i].node->data);
+        if (arr[i].days < 0) {
+            printf("        -> 已过期 %d 天\n", -arr[i].days);
+        } else {
+            printf("        -> 还剩 %d 天\n", arr[i].days);
+        }
+    }
+
+    if (bad > 0) {
+        printf("  另有 %d 条记录日期格式无法识别，已跳过。\n", bad);
+    }
+    free(arr);
+    return count;
 }
 
-/* ------------------------------------------------------------------
+/* ==================================================================
  * 2. 危化品同柜冲突检查
- * ------------------------------------------------------------------ */
+ * ================================================================== */
+
+static int same_text(const char *a, const char *b)
+{
+    return strcmp(a, b) == 0;
+}
+
+/* 返回冲突原因；不冲突返回 NULL */
+static const char *conflict_reason(const char *a, const char *b)
+{
+    if ((same_text(a, "氧化剂") && same_text(b, "还原剂")) ||
+        (same_text(a, "还原剂") && same_text(b, "氧化剂"))) {
+        return "氧化剂与还原剂同柜存放";
+    }
+    if ((same_text(a, "氧化剂") && same_text(b, "易燃")) ||
+        (same_text(a, "易燃") && same_text(b, "氧化剂"))) {
+        return "氧化剂与易燃试剂同柜存放";
+    }
+    if ((same_text(a, "强酸") && same_text(b, "强碱")) ||
+        (same_text(a, "强碱") && same_text(b, "强酸"))) {
+        return "强酸与强碱同柜存放";
+    }
+    return NULL;
+}
+
 int hazard_check(const Node *head)
 {
-    /* TODO：双重循环比较每一对记录（i < j，避免重复报同一对）：
-     *   - 只有 location 相同才需要检查（strcmp == 0）
-     *   - 命中下面任意一条就是冲突：
-     *       氧化剂 × 还原剂
-     *       氧化剂 × 易燃
-     *       强酸   × 强碱
-     *   - 冲突与顺序无关，所以比较前先看 (a,b) 和 (b,a) 两种组合。
-     *   - 建议单独写一个 static int is_conflict(const char *h1, const char *h2)
-     *     把规则表收在一处，报告里也好画成表格。
-     * 每条冲突打印：柜号、两种试剂名、冲突原因。
-     * 返回冲突条数；没有冲突时打印“未发现同柜不相容试剂”。                */
-    (void)head;
-    printf("【TODO】hazard_check() 还没实现。\n");
-    return 0;
+    const Node *a;
+    const Node *b;
+    int count = 0;
+
+    if (head == NULL) {
+        return 0;
+    }
+
+    /* 两两比较，i < j 保证同一对只检查一次 */
+    for (a = head->next; a != NULL; a = a->next) {
+        for (b = a->next; b != NULL; b = b->next) {
+            const char *reason;
+            if (strcmp(a->data.location, b->data.location) != 0) {
+                continue;
+            }
+            reason = conflict_reason(a->data.hazard, b->data.hazard);
+            if (reason != NULL) {
+                printf("  [冲突] 柜 %s：%s（%s） × %s（%s）—— %s\n",
+                       a->data.location,
+                       a->data.name, a->data.hazard,
+                       b->data.name, b->data.hazard,
+                       reason);
+                count++;
+            }
+        }
+    }
+
+    if (count == 0) {
+        printf("  未发现同柜不相容试剂。\n");
+    }
+    return count;
 }
 
-/* ------------------------------------------------------------------
- * 3. 按类别统计
- * ------------------------------------------------------------------ */
+/* ==================================================================
+ * 3. 分类统计
+ * ================================================================== */
+
 void stats_by_category(const Node *head)
 {
-    /* TODO：对每条记录 r
-     *   - 先看 r.category 是不是已经在前面统计过（把前面各条记录的 category
-     *     拿来比一遍，相同就跳过，保证每个类别只统计一次）
-     *   - 没统计过就再遍历一遍，把同类别的 quantity 累加，
-     *     商品总价值累加 price * quantity
-     * 打印格式建议：
-     *   [类别] 有机溶剂   品种 3   总量 18   总价值 426.00
-     * 最后打印一行合计。                                                    */
-    (void)head;
-    printf("【TODO】stats_by_category() 还没实现。\n");
+    const Node *p;
+    const Node *q;
+    int grand_types = 0;
+    int grand_qty = 0;
+    double grand_value = 0.0;
+
+    if (head == NULL || head->next == NULL) {
+        printf("  台账为空，没有可统计的记录。\n");
+        return;
+    }
+
+    printf("  按类别统计：\n");
+    for (p = head->next; p != NULL; p = p->next) {
+        int seen = 0;
+        int types = 0;
+        int qty = 0;
+        double value = 0.0;
+
+        /* 如果这个类别在前面已经统计过，就跳过，避免重复输出 */
+        for (q = head->next; q != p; q = q->next) {
+            if (strcmp(q->data.category, p->data.category) == 0) {
+                seen = 1;
+                break;
+            }
+        }
+        if (seen) {
+            continue;
+        }
+
+        for (q = head->next; q != NULL; q = q->next) {
+            if (strcmp(q->data.category, p->data.category) == 0) {
+                types++;
+                qty += q->data.quantity;
+                value += q->data.price * q->data.quantity;
+            }
+        }
+
+        printf("    %s：品种 %d，总量 %d，总价值 %.2f 元\n",
+               p->data.category, types, qty, value);
+        grand_types += types;
+        grand_qty += qty;
+        grand_value += value;
+    }
+    printf("    合计：品种 %d，总量 %d，总价值 %.2f 元\n",
+           grand_types, grand_qty, grand_value);
 }
 
-/* ------------------------------------------------------------------
+/* ==================================================================
  * 4. 按存放柜统计
- * ------------------------------------------------------------------ */
+ * ================================================================== */
+
 void stats_by_location(const Node *head)
 {
-    /* TODO：思路和按类别统计一样，只是分组依据换成 location，
-     * 另外多统计一个“品种数”。                                             */
-    (void)head;
-    printf("【TODO】stats_by_location() 还没实现。\n");
+    const Node *p;
+    const Node *q;
+    int grand_types = 0;
+    int grand_qty = 0;
+
+    if (head == NULL || head->next == NULL) {
+        printf("  台账为空，没有可统计的记录。\n");
+        return;
+    }
+
+    printf("  按存放柜统计：\n");
+    for (p = head->next; p != NULL; p = p->next) {
+        int seen = 0;
+        int types = 0;
+        int qty = 0;
+
+        for (q = head->next; q != p; q = q->next) {
+            if (strcmp(q->data.location, p->data.location) == 0) {
+                seen = 1;
+                break;
+            }
+        }
+        if (seen) {
+            continue;
+        }
+
+        for (q = head->next; q != NULL; q = q->next) {
+            if (strcmp(q->data.location, p->data.location) == 0) {
+                types++;
+                qty += q->data.quantity;
+            }
+        }
+
+        printf("    柜 %s：品种 %d，总量 %d\n", p->data.location, types, qty);
+        grand_types += types;
+        grand_qty += qty;
+    }
+    printf("    合计：品种 %d，总量 %d\n", grand_types, grand_qty);
 }
 
-/* ------------------------------------------------------------------
+/* ==================================================================
  * 5. 低库存提醒
- * ------------------------------------------------------------------ */
+ * ================================================================== */
+
 int low_stock_notice(const Node *head, int threshold)
 {
-    /* TODO：找出 quantity <= threshold 的记录，按数量从小到大打印
-     * （排序办法同 expiry_scan，用选择法即可）。
-     * 返回命中条数；没有则提示“库存充足”。                                   */
-    (void)head;
-    (void)threshold;
-    printf("【TODO】low_stock_notice() 还没实现。\n");
-    return 0;
+    const Node *p;
+    const Node **arr;
+    int n = 0;
+    int i;
+    int j;
+    int count = 0;
+
+    if (head == NULL) {
+        return 0;
+    }
+
+    for (p = head->next; p != NULL; p = p->next) {
+        if (p->data.quantity <= threshold) {
+            n++;
+        }
+    }
+    if (n == 0) {
+        printf("  库存充足，没有数量不超过 %d 的试剂。\n", threshold);
+        return 0;
+    }
+
+    arr = (const Node **)malloc((size_t)n * sizeof(const Node *));
+    if (arr == NULL) {
+        printf("  内存不足，无法完成库存检查。\n");
+        return 0;
+    }
+
+    for (p = head->next; p != NULL; p = p->next) {
+        if (p->data.quantity <= threshold) {
+            arr[count++] = p;
+        }
+    }
+
+    /* 按数量升序插入排序 */
+    for (i = 1; i < count; i++) {
+        const Node *key = arr[i];
+        j = i - 1;
+        while (j >= 0 && arr[j]->data.quantity > key->data.quantity) {
+            arr[j + 1] = arr[j];
+            j--;
+        }
+        arr[j + 1] = key;
+    }
+
+    print_table_header();
+    for (i = 0; i < count; i++) {
+        print_reagent_row(&arr[i]->data);
+    }
+
+    free(arr);
+    return count;
 }
