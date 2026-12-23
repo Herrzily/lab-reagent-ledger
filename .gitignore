@@ -11,3 +11,8 @@ app.exe
 *~
 Thumbs.db
 desktop.ini
+
+# Univer 编辑中间文件
+report/*.univer
+report/screens/
+
